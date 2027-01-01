@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ID8NXT: claim checker</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/atkinson-hyperlegible-next@6.0.1/index.css">
+<style>
+  /* Two sheets side by side: the answer on the left, the policy it is held against on the right.
+     Every row keeps to those halves, so a claim always sits opposite its policy sentence. */
+  :root {
+    color-scheme: light dark;
+    --answer: light-dark(#ffffff, #262b30); --policy: light-dark(#d3e5d6, #17402f);
+    --ink: light-dark(#17302a, #eef3ef); --soft: light-dark(#40564f, #bccac3);
+    --supported: light-dark(#0b6b3a, #7fdca6); --partial: light-dark(#8a4b00, #ffc266);
+    --contradicted: light-dark(#b3152b, #ff9c9c); --unsupported: light-dark(#5b4a8a, #c9b8ff);
+    --edge: max(20px, 50vw - 580px);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; color: var(--ink);
+    background: linear-gradient(90deg, var(--answer) 50%, var(--policy) 50%);
+    font: 1.0625rem/1.5 "Atkinson Hyperlegible Next Variable", Verdana, sans-serif;
+  }
+  p, h1, ol { margin: 0; }
+  a { color: inherit; text-underline-offset: 3px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; }
+  .row > * { min-width: 0; padding-inline: var(--edge) 40px; }
+  .row > .right { padding-inline: 40px var(--edge); }
+
+  header { padding-top: 48px; }
+  h1 { font-size: clamp(2rem, 4vw, 3rem); font-weight: 750; line-height: 1.05; letter-spacing: -.02em; text-wrap: balance; }
+  header p { margin-top: 14px; max-width: 46ch; }
+  header .right { align-self: end; }
+
+  label { display: block; font-weight: 700; margin-bottom: 6px; }
+  textarea, select { width: 100%; font: inherit; color: inherit; background: transparent; border: 1px solid var(--soft); border-radius: 2px; padding: 10px 12px; }
+  select option { background: var(--answer); }
+  textarea { display: block; height: 236px; resize: vertical; }
+  .inputs { margin-top: 32px; }
+  .run { margin: 20px 0 48px; }
+  .run > div { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+  button { font: inherit; font-weight: 700; padding: 11px 22px; border: 0; border-radius: 2px; background: var(--ink); color: var(--answer); cursor: pointer; }
+  button:hover { background: var(--soft); }
+  button:disabled { opacity: .5; cursor: wait; }
+  :focus-visible { outline: 3px solid var(--contradicted); outline-offset: 2px; }
+
+  ol { list-style: none; padding: 0; }
+  li { border-top: 1px solid var(--soft); padding-block: 22px 26px; overflow-wrap: anywhere; }
+  .verdict { grid-column: 1; font-size: 1.75rem; font-weight: 750; line-height: 1.2; letter-spacing: -.01em; margin-bottom: 6px; }
+  .claim, .evidence { font-size: 1.25rem; line-height: 1.4; }
+  .claim, .reason { grid-column: 1; }
+  .evidence, .none { grid-column: 2; grid-row: 2 / span 2; }
+  .reason { margin-top: 6px; }
+  .reason, .none, footer { color: var(--soft); }
+  .supported { color: var(--supported); } .partial { color: var(--partial); }
+  .contradicted { color: var(--contradicted); } .unsupported { color: var(--unsupported); }
+  #note { padding-bottom: 22px; font-weight: 700; }
+  footer { border-top: 1px solid var(--soft); padding-block: 24px 56px; font-size: 1rem; }
+
+  @media (max-width: 700px) {
+    body { background: var(--answer); }
+    .row { grid-template-columns: 1fr; }
+    .row > *, .row > .right { padding-inline: 20px; }
+    .row > .right { background: var(--policy); padding-block: 16px; }
+    .row > .right:empty { display: none; }
+    header { padding-top: 32px; }
+    header.row > .right { margin-top: 8px; background: none; }
+    .inputs { margin-top: 20px; gap: 20px; }
+    textarea { height: 150px; }
+    .evidence, .none { grid-column: 1; grid-row: auto; margin-top: 14px; }
+    li, footer { padding-bottom: 0; }
+    footer { gap: 20px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header class="row">
+    <div>
+      <h1>Does the policy back up this answer?</h1>
+      <p>Paste what the AI said and the policy it should follow. Each claim is lined up with the closest policy sentence.</p>
+    </div>
+    <div class="right"><label for="example">Try an example</label><select id="example"></select></div>
+  </header>
+
+  <div class="row inputs">
+    <div><label for="answer">AI answer</label><textarea id="answer"></textarea></div>
+    <div class="right"><label for="policy">Policy</label><textarea id="policy"></textarea></div>
+  </div>
+
+  <div class="row run">
+    <div><button id="check" disabled>Check answer</button><p id="status" role="status">Loading Python, this can take a few seconds…</p></div>
+  </div>
+
+  <section id="output" aria-label="Verdicts" hidden>
+    <div class="row"><p id="note" hidden></p></div>
+    <ol id="results"></ol>
+  </section>
+
+  <footer class="row">
+    <p>This runs <a href="https://github.com/Shreyre/ID8NXT/blob/master/checker.py">checker.py</a> in your browser. The text you paste is not sent anywhere.</p>
+    <p class="right">It compares words, not meaning, so it misses paraphrases and can be fooled. <a href="https://github.com/Shreyre/ID8NXT#where-it-gets-it-wrong">See the known mistakes</a>.</p>
+  </footer>
+</main>
+
+<script type="module">
+const $ = id => document.getElementById(id);
+const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/";
+
+// Not in cases.json because the checker gets it wrong. test_known_mistakes pins it.
+const MISTAKE = {
+  name: "known mistake: swapped roles are wrongly supported",
+  reference: "Sellers refund buyers.",
+  answer: "Buyers refund sellers.",
+  note: "This verdict is wrong. The policy says the reverse, but the checker ignores word order.",
+};
+
+let examples = [], check;
+
+async function load(file) {
+  const response = await fetch(file);
+  if (!response.ok) throw new Error(`${file}: HTTP ${response.status}`);
+  return response.text();
+}
+
+const capital = text => text[0].toUpperCase() + text.slice(1);
+
+function line(parent, text, className) {
+  const p = document.createElement("p");
+  p.textContent = text;  // textContent, not innerHTML: this is pasted text
+  p.className = className;
+  parent.append(p);
+}
+
+function run() {
+  const results = JSON.parse(check($("policy").value, $("answer").value));
+  $("results").replaceChildren(...results.map(r => {
+    const li = document.createElement("li");
+    li.className = "row";
+    line(li, capital(r.verdict), `verdict ${r.verdict}`);
+    line(li, r.claim, "claim");
+    if (r.evidence) line(li, capital(r.reason), "reason");
+    line(li, r.evidence || capital(r.reason), r.evidence ? "right evidence" : "right none");
+    return li;
+  }));
+  const example = examples[$("example").value];
+  const unedited = example && $("policy").value === example.reference && $("answer").value === example.answer;
+  $("note").textContent = unedited && example.note || "";
+  $("note").hidden = !$("note").textContent;
+  $("output").hidden = !results.length;
+  $("status").textContent = results.length
+    ? `${results.length} claim${results.length > 1 ? "s" : ""} checked.` : "Enter an answer to check.";
+}
+
+function pick() {
+  const example = examples[$("example").value];
+  $("policy").value = example.reference;
+  $("answer").value = example.answer;
+  if (check) run();
+}
+
+try {
+  const data = JSON.parse(await load("cases.json"));
+  examples = [...data.cases.map(c => ({ ...c, reference: data.reference })), MISTAKE];
+  $("example").append(...examples.map((e, i) => new Option(capital(e.name), i)));
+  $("example").value = 3;  // start on the contradiction: 60 days against 30
+  pick();
+  $("example").onchange = pick;
+
+  const { loadPyodide } = await import(PYODIDE + "pyodide.mjs");
+  const [python, source] = await Promise.all([loadPyodide({ indexURL: PYODIDE }), load("checker.py")]);
+  python.FS.writeFile("checker.py", source);
+  check = python.runPython(
+    "import json, sys; sys.path.insert(0, '.'); import checker\n" +
+    "lambda policy, answer: json.dumps(checker.check(policy, answer))");
+  $("check").onclick = run;
+  $("check").disabled = false;
+  run();
+} catch (error) {
+  console.error(error);
+  $("status").textContent = location.protocol === "file:"  // browsers block fetch() from file://
+    ? "This page can't run when opened as a file. In this folder run: python -m http.server 8000, then open http://localhost:8000"
+    : `The demo could not load (${error.message}). You can still run checker.py locally.`;
+}
+</script>
+</body>
+</html>

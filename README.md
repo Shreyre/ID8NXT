@@ -3,6 +3,9 @@
 Give it a policy document and an AI answer. It splits the answer into claims and says, for each one,
 whether the policy backs it up, with the policy sentence and the reason so a person can check.
 
+**Try it in your browser:** https://shreyre.github.io/ID8NXT/ (`index.html`, which runs this same `checker.py` using
+[Pyodide](https://pyodide.org))
+
 ## Run it
 
 Needs Python 3 (tested on 3.13). Nothing to install.
