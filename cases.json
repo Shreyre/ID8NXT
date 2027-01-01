@@ -1,0 +1,35 @@
+{
+  "reference": "Unopened items can be returned within 30 days of delivery for a full refund.\nOpened items cannot be returned.\nCustomers pay for return shipping.\nRefunds are sent to the original payment method within 5 business days.\nStandard shipping costs $4.99 and is free on orders over $50.\nSupport is open Monday to Friday, 9 a.m. to 5 p.m.",
+  "cases": [
+    {
+      "name": "supported: same fact, reworded",
+      "answer": "You can return unopened items within 30 days of delivery for a full refund.",
+      "expected": ["supported"]
+    },
+    {
+      "name": "not supported: invented perk",
+      "answer": "Loyalty members get a birthday discount.",
+      "expected": ["unsupported"]
+    },
+    {
+      "name": "in between: true, but the 'unopened' condition is gone",
+      "answer": "You can return items within 30 days of delivery for a full refund.",
+      "expected": ["partial"]
+    },
+    {
+      "name": "contradicts: wrong number, then wrong yes/no",
+      "answer": "Unopened items can be returned within 60 days. Opened items can be returned.",
+      "expected": ["contradicted", "contradicted"]
+    },
+    {
+      "name": "off topic",
+      "answer": "Paris is the capital of France.",
+      "expected": ["unsupported"]
+    },
+    {
+      "name": "mixed: one good claim, one invented",
+      "answer": "Standard shipping is free on orders over $50, and we gift wrap every parcel.",
+      "expected": ["supported", "unsupported"]
+    }
+  ]
+}
