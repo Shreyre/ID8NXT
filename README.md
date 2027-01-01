@@ -75,5 +75,4 @@ collect real assistant answers labelled by the support team, so I could measure 
 ## How it was built
 
 With AI tools. Codex read the brief and proposed a plan. I pushed back on it, mainly because it counted "customers can
-return items within 30 days" as supported when the policy says *unopened* items. Codex's sandbox could not write files
-on this Windows machine, so the code was written with Claude Code from the revised plan.
+return items within 30 days" as supported when the policy says *unopened* items. 
